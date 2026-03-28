@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sortable — Card Sorting Research Platform</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --void: #080810;
+  --surface-0: #0e0e1a;
+  --surface-1: #13131f;
+  --surface-2: #1a1a2e;
+  --surface-3: #22223a;
+  --border: rgba(255,255,255,0.07);
+  --border-bright: rgba(255,255,255,0.14);
+  --violet: #7c3aed;
+  --violet-bright: #8b5cf6;
+  --violet-glow: rgba(124,58,237,0.25);
+  --violet-dim: rgba(124,58,237,0.12);
+  --amber: #f59e0b;
+  --amber-glow: rgba(245,158,11,0.2);
+  --amber-dim: rgba(245,158,11,0.1);
+  --cyan: #06b6d4;
+  --cyan-dim: rgba(6,182,212,0.1);
+  --green: #10b981;
+  --green-dim: rgba(16,185,129,0.12);
+  --red: #ef4444;
+  --red-dim: rgba(239,68,68,0.12);
+  --text-1: #f0f0ff;
+  --text-2: rgba(240,240,255,0.6);
+  --text-3: rgba(240,240,255,0.35);
+  --radius: 8px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --mono: 'IBM Plex Mono', monospace;
+  --display: 'Bebas Neue', sans-serif;
+  --body: 'Inter', sans-serif;
+}
+html, body { height: 100%; background: var(--void); color: var(--text-1); font-family: var(--body); font-size: 14px; line-height: 1.6; overflow-x: hidden; }
+#root { height: 100%; }
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(124,58,237,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(124,58,237,0.025) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+#root { position: relative; z-index: 1; }
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--surface-0); }
+::-webkit-scrollbar-thumb { background: var(--violet); border-radius: 99px; }
+h1,h2,h3,h4 { font-family: var(--body); font-weight: 700; line-height: 1.2; color: var(--text-1); }
+.label-xs { font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-3); }
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 18px; border-radius: var(--radius);
+  font-family: var(--mono); font-size: 12px; font-weight: 500;
+  border: none; cursor: pointer; transition: all 0.2s ease;
+  white-space: nowrap; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.btn-violet { background: var(--violet); color: #fff; }
+.btn-violet:hover { background: var(--violet-bright); box-shadow: 0 0 20px var(--violet-glow); transform: translateY(-1px); }
+.btn-amber { background: var(--amber); color: var(--void); font-weight: 600; }
+.btn-amber:hover { background: #fbbf24; box-shadow: 0 0 20px var(--amber-glow); transform: translateY(-1px); }
+.btn-ghost { background: transparent; color: var(--text-2); border: 1px solid var(--border-bright); }
+.btn-ghost:hover { background: var(--surface-2); color: var(--text-1); border-color: var(--violet); }
+.btn-ghost-v { background: var(--violet-dim); color: var(--violet-bright); border: 1px solid rgba(124,58,237,0.3); }
+.btn-ghost-v:hover { background: var(--violet-glow); border-color: var(--violet-bright); }
+.btn-danger { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,68,68,0.2); }
+.btn-sm { padding: 6px 13px; font-size: 11px; }
+.btn-lg { padding: 13px 28px; font-size: 13px; }
+.btn:disabled { opacity: 0.3; cursor: not-allowed; pointer-events: none; }
+.input, .textarea {
+  width: 100%; padding: 11px 14px;
+  background: var(--surface-1); color: var(--text-1);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  font-family: var(--body); font-size: 14px; transition: all 0.2s; outline: none;
+}
+.input::placeholder, .textarea::placeholder { color: var(--text-3); }
+.input:focus, .textarea:focus { border-color: var(--violet); background: var(--surface-2); box-shadow: 0 0 0 3px var(--violet-dim); }
+.textarea { resize: vertical; min-height: 90px; line-height: 1.6; }
+label { display: block; font-family: var(--mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); margin-bottom: 7px; }
+.form-group { margin-bottom: 22px; }
+.panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.tag { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 4px; font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; }
+.tag-open { background: var(--green-dim); color: var(--green); border: 1px solid rgba(16,185,129,0.2); }
+.tag-closed { background: var(--cyan-dim); color: var(--cyan); border: 1px solid rgba(6,182,212,0.2); }
+.tag-hybrid { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(245,158,11,0.2); }
+.tag-draft { background: var(--surface-3); color: var(--text-3); border: 1px solid var(--border); }
+.tag-live { background: var(--green-dim); color: var(--green); border: 1px solid rgba(16,185,129,0.25); }
+.live-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); animation: blink 2s infinite; }
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:.4} }
+.nav { background: rgba(8,8,16,0.88); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(20px); }
+.nav-inner { max-width: 1280px; margin: 0 auto; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; height: 58px; }
+.nav-logo { font-family: var(--display); font-size: 24px; letter-spacing: 0.08em; color: var(--text-1); display: flex; align-items: center; gap: 10px; }
+.nav-logo-mark { width: 28px; height: 28px; background: var(--violet); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; box-shadow: 0 0 16px var(--violet-glow); }
+.page { max-width: 1280px; margin: 0 auto; padding: 36px 28px; }
+.page-md { max-width: 680px; margin: 0 auto; padding: 48px 28px; }
+.segment { display: flex; gap: 2px; background: var(--surface-0); padding: 3px; border-radius: var(--radius); border: 1px solid var(--border); }
+.seg-btn { flex: 1; padding: 8px 14px; border-radius: 6px; border: none; background: transparent; font-family: var(--mono); font-size: 11px; font-weight: 500; cursor: pointer; transition: all 0.15s; color: var(--text-3); text-align: center; text-transform: uppercase; letter-spacing: 0.08em; }
+.seg-btn.active { background: var(--violet); color: #fff; box-shadow: 0 0 12px var(--violet-glow); }
+.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 32px; }
+.tab { padding: 12px 22px; background: none; border: none; font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--text-3); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.15s; text-transform: uppercase; letter-spacing: 0.1em; }
+.tab.active { color: var(--violet-bright); border-bottom-color: var(--violet-bright); }
+.tab:hover:not(.active) { color: var(--text-2); }
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 70px 24px; gap: 14px; }
+.empty-title { font-size: 18px; font-weight: 700; color: var(--text-2); }
+.empty-body { font-size: 13.5px; color: var(--text-3); max-width: 320px; line-height: 1.7; }
+.item-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface-0); border-radius: var(--radius); border: 1px solid var(--border); transition: border-color 0.15s; }
+.item-row:hover { border-color: var(--border-bright); }
+.item-num { font-family: var(--mono); font-size: 11px; color: var(--text-3); width: 24px; text-align: right; }
+.item-del { background: none; border: none; cursor: pointer; color: var(--text-3); padding: 4px 6px; border-radius: 5px; transition: all 0.12s; display: flex; align-items: center; }
+.item-del:hover { color: var(--red); background: var(--red-dim); }
+.stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 28px; }
+.stat-box { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px 22px; position: relative; overflow: hidden; }
+.stat-box::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--violet), transparent); }
+.stat-value { font-family: var(--display); font-size: 42px; letter-spacing: 0.04em; line-height: 1; margin-bottom: 4px; background: linear-gradient(135deg, var(--text-1), var(--violet-bright)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.stat-label { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-3); }
+.progress-bar { height: 4px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--violet), var(--violet-bright)); transition: width 0.5s ease; }
+.toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+.toast { padding: 12px 18px; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--border-bright); color: var(--text-1); font-family: var(--mono); font-size: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); animation: slideUp 0.25s ease; display: flex; align-items: center; gap: 10px; max-width: 340px; }
+.toast-success { border-color: rgba(16,185,129,0.4); }
+.toast-error { border-color: rgba(239,68,68,0.4); }
+@keyframes slideUp { from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)} }
+.sort-card { padding: 10px 15px; background: var(--surface-2); border: 1px solid var(--border-bright); border-radius: var(--radius); cursor: grab; font-size: 13.5px; user-select: none; transition: all 0.15s; display: flex; align-items: center; gap: 8px; color: var(--text-1); }
+.sort-card:hover { border-color: var(--violet); transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.3), 0 0 12px var(--violet-dim); }
+.sort-card.dragging { opacity: 0.4; transform: scale(0.94); }
+.sort-bank { display: flex; flex-wrap: wrap; gap: 8px; padding: 18px; background: var(--surface-0); border: 1px dashed rgba(124,58,237,0.3); border-radius: var(--radius-lg); min-height: 80px; align-content: flex-start; transition: all 0.15s; }
+.sort-bank.drag-over { border-color: var(--violet); background: var(--violet-dim); }
+.sort-cat { border-radius: var(--radius-lg); border: 1px solid var(--border-bright); background: var(--surface-1); min-height: 130px; transition: all 0.15s; }
+.sort-cat.drag-over { border-color: var(--violet); background: linear-gradient(135deg, var(--surface-2), var(--violet-dim)); box-shadow: 0 0 24px var(--violet-glow); }
+.sort-cat-hdr { padding: 14px 16px 10px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); }
+.sort-cat-inp { font-family: var(--body); font-size: 14px; font-weight: 600; background: transparent; border: none; outline: none; color: var(--text-1); flex: 1; min-width: 0; }
+.sort-cat-inp::placeholder { color: var(--text-3); font-weight: 400; }
+.sort-cat-cards { padding: 12px; display: flex; flex-wrap: wrap; gap: 8px; min-height: 56px; }
+.cat-count { font-family: var(--mono); font-size: 11px; color: var(--text-3); padding: 2px 8px; background: var(--surface-0); border-radius: 4px; }
+.project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
+.project-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 22px 24px; cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden; }
+.project-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--violet), transparent); opacity: 0; transition: opacity 0.2s; }
+.project-card:hover { border-color: rgba(124,58,237,0.4); transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,0,0,0.4), 0 0 24px var(--violet-dim); }
+.project-card:hover::before { opacity: 1; }
+.project-card-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.project-card-footer { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.resp-row { background: var(--surface-1); border-radius: var(--radius-lg); padding: 16px 18px; border: 1px solid var(--border); margin-bottom: 10px; }
+.resp-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.avatar { width: 34px; height: 34px; border-radius: 8px; background: var(--violet); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0; box-shadow: 0 0 12px var(--violet-glow); }
+.matrix-wrapper { overflow-x: auto; }
+.matrix-table { border-collapse: collapse; }
+.matrix-table td, .matrix-table th { padding: 3px; }
+.matrix-hlabel { font-family: var(--mono); font-size: 9px; color: var(--text-3); writing-mode: vertical-lr; transform: rotate(180deg); max-height: 80px; overflow: hidden; }
+.matrix-rlabel { font-family: var(--mono); font-size: 10px; color: var(--text-3); text-align: right; padding-right: 10px; max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.heat-bar { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--violet-dim), var(--violet-bright)); transition: width 0.5s ease; }
+.chip { padding: 3px 10px; background: var(--surface-3); border-radius: 4px; font-family: var(--mono); font-size: 11px; color: var(--text-2); border: 1px solid var(--border); }
+.warn-banner { background: var(--amber-dim); border: 1px solid rgba(245,158,11,0.3); border-radius: var(--radius); padding: 12px 16px; font-size: 12px; color: var(--amber); margin-bottom: 16px; font-family: var(--mono); }
+.info-banner { background: var(--cyan-dim); border: 1px solid rgba(6,182,212,0.25); border-radius: var(--radius); padding: 12px 16px; font-size: 12px; color: var(--cyan); margin-bottom: 16px; font-family: var(--mono); }
+.ok-banner { background: var(--green-dim); border: 1px solid rgba(16,185,129,0.25); border-radius: var(--radius); padding: 12px 16px; font-size: 12px; color: var(--green); margin-bottom: 16px; display: flex; align-items: center; gap: 10px; font-family: var(--mono); }
+.auth-card { background: var(--surface-1); border: 1px solid var(--border-bright); border-radius: var(--radius-xl); padding: 40px; max-width: 420px; width: 100%; box-shadow: 0 32px 80px rgba(0,0,0,0.5), 0 0 40px var(--violet-dim); }
+.hero-glow { position: absolute; top: -100px; left: 50%; transform: translateX(-50%); width: 600px; height: 400px; background: radial-gradient(ellipse, rgba(124,58,237,0.1) 0%, transparent 70%); pointer-events: none; }
+.section-title { font-family: var(--mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-3); margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+.section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.add-row { display: flex; gap: 8px; }
+.link-box { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--surface-0); border-radius: var(--radius); border: 1px solid var(--border-bright); }
+.link-text { flex: 1; font-family: var(--mono); font-size: 11.5px; color: var(--violet-bright); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.submit-bar { background: rgba(8,8,16,0.9); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; backdrop-filter: blur(20px); padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; }
+.badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 5px; background: var(--violet); color: #fff; font-family: var(--mono); font-size: 10px; font-weight: 600; }
+.badge-amber { background: var(--amber); color: var(--void); }
+.grad-text { background: linear-gradient(135deg, var(--text-1), var(--violet-bright)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.fade-in { animation: fadeIn 0.35s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)} }
+@media(max-width:640px){.stat-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback } = React;
+const store = {
+  get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},
+  set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+};
+const uid=()=>Math.random().toString(36).slice(2,10);
+
+function useToast(){
+  const [toasts,setToasts]=useState([]);
+  const addToast=useCallback((msg,type='default')=>{
+    const id=uid();
+    setToasts(p=>[...p,{id,msg,type}]);
+    setTimeout(()=>setToasts(p=>p.filter(t=>t.id!==id)),3200);
+  },[]);
+  return{toasts,addToast};
+}
+function Toast({toasts}){
+  return <div className="toast-container">{toasts.map(t=>(
+    <div key={t.id} className={`toast toast-${t.type}`}>
+      {t.type==='success'&&<span style={{color:'var(--green)',fontWeight:700}}>✓</span>}
+      {t.type==='error'&&<span style={{color:'var(--red)',fontWeight:700}}>✗</span>}
+      {t.msg}
+    </div>
+  ))}</div>;
+}
+
+const Ic=({n,s=16})=>{
+  const icons={
+    plus:<svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+    trash:<svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2"/></svg>,
+    copy:<svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>,
+    link:<svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>,
+    back:<svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>,
+    send:<svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>,
+    user:<svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+    clock:<svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+    card:<svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>,
+    folder:<svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>,
+    logout:<svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>,
+    grip:<svg width={s} height={s} viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>,
+    zap:<svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>,
+  };
+  return icons[n]||null;
+};
+
+// ── AUTH ──
+function Auth({onLogin}){
+  const [mode,setMode]=useState('login');
+  const [name,setName]=useState('');
+  const [email,setEmail]=useState('');
+  const [pass,setPass]=useState('');
+  const [err,setErr]=useState('');
+  const users=store.get('sortable_users',{});
+  const submit=()=>{
+    setErr('');
+    if(!email||!pass) return setErr('All fields required.');
+    if(mode==='signup'){
+      if(!name) return setErr('Name required.');
+      if(users[email]) return setErr('Account exists. Sign in instead.');
+      const u={id:uid(),name,email};
+      store.set('sortable_users',{...users,[email]:{...u,pass}});
+      store.set('sortable_session',u); onLogin(u);
+    } else {
+      const u=users[email];
+      if(!u||u.pass!==pass) return setErr('Invalid credentials.');
+      const s={id:u.id,name:u.name,email:u.email};
+      store.set('sortable_session',s); onLogin(s);
+    }
+  };
+  return (
+    <div style={{minHeight:'100vh',display:'flex',flexDirection:'column'}}>
+      <nav className="nav"><div className="nav-inner">
+        <div className="nav-logo"><div className="nav-logo-mark">🗂</div>SORTABLE</div>
+      </div></nav>
+      <div style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',padding:'40px 24px',position:'relative'}}>
+        <div className="hero-glow"/>
+        <div className="auth-card fade-in">
+          <div style={{textAlign:'center',marginBottom:32}}>
+            <div style={{fontFamily:'var(--display)',fontSize:36,letterSpacing:'0.06em',marginBottom:8}} className="grad-text">
+              {mode==='login'?'WELCOME BACK':'GET STARTED'}
+            </div>
+            <p style={{color:'var(--text-3)',fontSize:13.5}}>{mode==='login'?'Sign in to your research workspace.':'Create your card sorting workspace.'}</p>
+          </div>
+          {mode==='signup'&&<div className="form-group"><label>Full Name</label><input className="input" placeholder="Jane Smith" value={name} onChange={e=>setName(e.target.value)}/></div>}
+          <div className="form-group"><label>Email</label><input className="input" type="email" placeholder="you@example.com" value={email} onChange={e=>setEmail(e.target.value)}/></div>
+          <div className="form-group"><label>Password</label><input className="input" type="password" placeholder="••••••••" value={pass} onChange={e=>setPass(e.target.value)} onKeyDown={e=>e.key==='Enter'&&submit()}/></div>
+          {err&&<div style={{color:'var(--red)',fontSize:12,fontFamily:'var(--mono)',marginBottom:14,padding:'8px 12px',background:'var(--red-dim)',borderRadius:'var(--radius)',border:'1px solid rgba(239,68,68,0.2)'}}>{err}</div>}
+          <button className="btn btn-violet btn-lg" style={{width:'100%',justifyContent:'center'}} onClick={submit}>
+            <Ic n="zap" s={14}/> {mode==='login'?'Sign In':'Create Account'}
+          </button>
+          <p style={{textAlign:'center',marginTop:20,fontSize:13,color:'var(--text-3)',fontFamily:'var(--mono)'}}>
+            {mode==='login'?'No account? ':'Have account? '}
+            <button onClick={()=>{setMode(mode==='login'?'signup':'login');setErr('');}} style={{background:'none',border:'none',color:'var(--violet-bright)',fontWeight:600,cursor:'pointer',fontSize:13,fontFamily:'var(--mono)'}}>
+              {mode==='login'?'Sign up':'Sign in'}
+            </button>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── PARTICIPANT ──
+function ParticipantView({project,onSubmit}){
+  const [categories,setCategories]=useState(
+    project.sortType==='closed'||project.sortType==='hybrid'
+      ? project.categories.map(c=>({id:uid(),name:c,cards:[]}))
+      : []
+  );
+  const [bankCards,setBankCards]=useState(project.cards.map(c=>({...c,_bid:uid()})));
+  const [pid,setPid]=useState('');
+  const [startTime]=useState(Date.now());
+  const [dragCard,setDragCard]=useState(null);
+  const [dragFrom,setDragFrom]=useState(null);
+  const [moves,setMoves]=useState(0);
+  const [step,setStep]=useState('id');
+  const [bankOver,setBankOver]=useState(false);
+  const [overCat,setOverCat]=useState(null);
+
+  const canAdd=project.sortType==='open'||project.sortType==='hybrid';
+  const addCat=()=>setCategories(p=>[...p,{id:uid(),name:'',cards:[]}]);
+  const updCatName=(id,name)=>setCategories(p=>p.map(c=>c.id===id?{...c,name}:c));
+
+  const dropOnCat=catId=>{
+    if(!dragCard) return;
+    setMoves(m=>m+1);
+    if(dragFrom==='bank'){
+      setBankCards(p=>p.filter(c=>c._bid!==dragCard._bid));
+      setCategories(p=>p.map(c=>c.id===catId?{...c,cards:[...c.cards,dragCard]}:c));
+    } else if(dragFrom!==catId){
+      setCategories(p=>p.map(c=>{
+        if(c.id===dragFrom) return{...c,cards:c.cards.filter(x=>x._bid!==dragCard._bid)};
+        if(c.id===catId) return{...c,cards:[...c.cards,dragCard]};
+        return c;
+      }));
+    }
+    setDragCard(null);setDragFrom(null);setOverCat(null);setBankOver(false);
+  };
+  const dropOnBank=()=>{
+    if(!dragCard||dragFrom==='bank') return;
+    setMoves(m=>m+1);
+    setCategories(p=>p.map(c=>({...c,cards:c.cards.filter(x=>x._bid!==dragCard._bid)})));
+    setBankCards(p=>[...p,dragCard]);
+    setDragCard(null);setDragFrom(null);setBankOver(false);
+  };
+  const submit=()=>{
+    const end=Date.now();
+    onSubmit({
+      participantId:pid||'Anonymous',startTime,endTime:end,
+      timeTaken:Math.round((end-startTime)/1000),
+      groups:categories.filter(c=>c.cards.length>0).map(c=>({name:c.name||'Unnamed',cards:c.cards.map(x=>x.text)})),
+      moves,unplacedCards:bankCards.map(c=>c.text)
+    });
+    setStep('done');
+  };
+
+  const allPlaced=bankCards.length===0;
+  const named=categories.filter(c=>c.cards.length>0).every(c=>c.name.trim());
+  const pct=Math.round(((project.cards.length-bankCards.length)/project.cards.length)*100);
+
+  if(step==='done') return(
+    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:20,padding:40,position:'relative'}}>
+      <div className="hero-glow"/>
+      <div style={{fontFamily:'var(--display)',fontSize:80,color:'var(--violet-bright)',opacity:.2}}>✦</div>
+      <div style={{fontFamily:'var(--display)',fontSize:48,letterSpacing:'0.06em'}} className="grad-text">THANK YOU</div>
+      <p style={{color:'var(--text-3)',textAlign:'center',maxWidth:360,fontFamily:'var(--mono)',fontSize:13}}>Your response has been recorded. You may close this tab.</p>
+    </div>
+  );
+
+  if(step==='id') return(
+    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',padding:24,position:'relative'}}>
+      <div className="hero-glow"/>
+      <div style={{maxWidth:500,width:'100%'}} className="fade-in">
+        <div style={{textAlign:'center',marginBottom:36}}>
+          <div style={{fontFamily:'var(--display)',fontSize:44,letterSpacing:'0.06em',marginBottom:10}} className="grad-text">{project.name.toUpperCase()}</div>
+          {project.instructions&&<p style={{color:'var(--text-2)',fontSize:14.5,lineHeight:1.7,maxWidth:420,margin:'0 auto'}}>{project.instructions}</p>}
+        </div>
+        <div className="panel" style={{padding:28}}>
+          <div className="form-group">
+            <label>Your name or ID <span style={{opacity:.5,textTransform:'none',letterSpacing:0}}>(optional)</span></label>
+            <input className="input" placeholder="Enter your name…" value={pid} onChange={e=>setPid(e.target.value)}/>
+          </div>
+          <div style={{background:'var(--surface-0)',borderRadius:'var(--radius)',padding:'14px 16px',marginBottom:20,display:'flex',gap:20,flexWrap:'wrap'}}>
+            <div><div className="label-xs">Sort Type</div><div style={{marginTop:4}}><span className={`tag tag-${project.sortType}`}>{project.sortType}</span></div></div>
+            <div><div className="label-xs">Cards</div><div style={{marginTop:4,fontFamily:'var(--mono)',fontWeight:600}}>{project.cards.length}</div></div>
+          </div>
+          <button className="btn btn-violet btn-lg" style={{width:'100%',justifyContent:'center'}} onClick={()=>setStep('sort')}>
+            Start Sorting <Ic n="zap" s={14}/>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return(
+    <div style={{minHeight:'100vh',background:'var(--void)',display:'flex',flexDirection:'column'}}>
+      <div className="submit-bar">
+        <div>
+          <div style={{fontWeight:700,fontSize:14.5}}>{project.name}</div>
+          <div style={{fontFamily:'var(--mono)',fontSize:11,color:'var(--text-3)',marginTop:2}}>{bankCards.length} remaining</div>
+        </div>
+        <div style={{display:'flex',alignItems:'center',gap:16}}>
+          <div>
+            <div className="label-xs" style={{marginBottom:5}}>{pct}% sorted</div>
+            <div className="progress-bar" style={{width:160}}><div className="progress-fill" style={{width:`${pct}%`}}/></div>
+          </div>
+          <button className="btn btn-violet btn-sm" disabled={!allPlaced||!named} onClick={submit}>
+            <Ic n="send" s={13}/> Submit
+          </button>
+        </div>
+      </div>
+      <div style={{padding:'20px 24px',flex:1}}>
+        <div style={{marginBottom:20}}>
+          <div className="section-title">Unsorted Cards — drag into groups</div>
+          <div className={`sort-bank ${bankOver&&dragCard&&dragFrom!=='bank'?'drag-over':''}`}
+            onDragOver={e=>{e.preventDefault();setBankOver(true);}}
+            onDragLeave={()=>setBankOver(false)}
+            onDrop={()=>{dropOnBank();setBankOver(false);}}>
+            {bankCards.length===0
+              ?<div style={{color:'var(--green)',fontFamily:'var(--mono)',fontSize:12,width:'100%',textAlign:'center',padding:'14px 0'}}>✓ ALL CARDS PLACED</div>
+              :bankCards.map(card=>(
+                <div key={card._bid} className={`sort-card ${dragCard?._bid===card._bid?'dragging':''}`}
+                  draggable onDragStart={()=>{setDragCard(card);setDragFrom('bank');}}
+                  onDragEnd={()=>{setDragCard(null);setDragFrom(null);setBankOver(false);}}>
+                  <span style={{color:'var(--text-3)'}}><Ic n="grip" s={12}/></span> {card.text}
+                </div>
+              ))
+            }
+          </div>
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(250px,1fr))',gap:14}}>
+          {categories.map(cat=>(
+            <div key={cat.id} className={`sort-cat ${overCat===cat.id&&dragCard&&dragFrom!==cat.id?'drag-over':''}`}
+              onDragOver={e=>{e.preventDefault();setOverCat(cat.id);}}
+              onDragLeave={()=>setOverCat(null)}
+              onDrop={()=>{dropOnCat(cat.id);setOverCat(null);}}>
+              <div className="sort-cat-hdr">
+                <input className="sort-cat-inp" placeholder="Group name…" value={cat.name} onChange={e=>updCatName(cat.id,e.target.value)}/>
+                <span className="cat-count">{cat.cards.length}</span>
+              </div>
+              <div className="sort-cat-cards">
+                {cat.cards.map(card=>(
+                  <div key={card._bid} className={`sort-card ${dragCard?._bid===card._bid?'dragging':''}`}
+                    draggable onDragStart={()=>{setDragCard(card);setDragFrom(cat.id);}}
+                    onDragEnd={()=>{setDragCard(null);setDragFrom(null);}}>
+                    <span style={{color:'var(--text-3)'}}><Ic n="grip" s={12}/></span> {card.text}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+          {canAdd&&(
+            <button onClick={addCat}
+              style={{border:'1px dashed rgba(124,58,237,0.35)',borderRadius:'var(--radius-lg)',background:'transparent',padding:24,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:8,color:'var(--text-3)',fontFamily:'var(--mono)',fontSize:12,letterSpacing:'0.1em',textTransform:'uppercase',transition:'all 0.15s',minHeight:130}}
+              onMouseOver={e=>{e.currentTarget.style.borderColor='var(--violet)';e.currentTarget.style.color='var(--violet-bright)';e.currentTarget.style.background='var(--violet-dim)';}}
+              onMouseOut={e=>{e.currentTarget.style.borderColor='rgba(124,58,237,0.35)';e.currentTarget.style.color='var(--text-3)';e.currentTarget.style.background='transparent';}}>
+              <Ic n="plus" s={16}/> Add Group
+            </button>
+          )}
+        </div>
+        {!allPlaced&&<p style={{textAlign:'center',marginTop:20,fontFamily:'var(--mono)',fontSize:12,color:'var(--text-3)'}}>Place all cards into groups to submit.</p>}
+        {allPlaced&&!named&&<p style={{textAlign:'center',marginTop:20,fontFamily:'var(--mono)',fontSize:12,color:'var(--amber)'}}>Name all groups before submitting.</p>}
+      </div>
+    </div>
+  );
+}
+
+// ── RESULTS ──
+function ResultsPanel({project,responses}){
+  const [tab,setTab]=useState('overview');
+  if(responses.length===0) return(
+    <div className="empty-state">
+      <div style={{fontFamily:'var(--display)',fontSize:64,color:'rgba(124,58,237,0.2)',letterSpacing:'0.06em'}}>NO DATA</div>
+      <div className="empty-title">No responses yet</div>
+      <div className="empty-body">Share the study link. All analytics will appear here once real responses come in — no placeholders, ever.</div>
+    </div>
+  );
+
+  const fmt=s=>s<60?`${s}s`:`${Math.floor(s/60)}m ${s%60}s`;
+  const avg=Math.round(responses.reduce((s,r)=>s+r.timeTaken,0)/responses.length);
+  const cardG={};
+  project.cards.forEach(c=>{cardG[c.text]={};});
+  responses.forEach(r=>r.groups.forEach(g=>g.cards.forEach(card=>{
+    if(!cardG[card])cardG[card]={};
+    const k=g.name.trim().toLowerCase();
+    cardG[card][k]=(cardG[card][k]||0)+1;
+  })));
+  const lf={};
+  responses.forEach(r=>r.groups.forEach(g=>{const k=g.name.trim().toLowerCase();if(k)lf[k]=(lf[k]||0)+1;}));
+  const topL=Object.entries(lf).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const ct=project.cards.map(c=>c.text);
+  const mx={};
+  ct.forEach(a=>{mx[a]={};ct.forEach(b=>mx[a][b]=0);});
+  responses.forEach(r=>r.groups.forEach(g=>{
+    for(let i=0;i<g.cards.length;i++) for(let j=i+1;j<g.cards.length;j++){
+      const a=g.cards[i],b=g.cards[j];
+      if(mx[a]&&mx[b]){mx[a][b]=(mx[a][b]||0)+1;mx[b][a]=(mx[b][a]||0)+1;}
+    }
+  }));
+  const maxC=Math.max(...ct.flatMap(a=>ct.map(b=>a!==b?(mx[a]?.[b]||0):0)));
+  const hc=(v,max)=>{
+    if(max===0||v===0) return 'rgba(255,255,255,0.04)';
+    const t=v/max;
+    return `rgba(${Math.round(124+t*15)},${Math.round(58-t*30)},${Math.round(237-t*100)},${0.15+t*0.85})`;
+  };
+
+  return(
+    <div className="fade-in">
+      <div className="tabs">
+        {['overview','responses','matrix','labels'].map(t=>(
+          <button key={t} className={`tab ${tab===t?'active':''}`} onClick={()=>setTab(t)}>{t.toUpperCase()}</button>
+        ))}
+      </div>
+      {tab==='overview'&&(
+        <div>
+          <div className="stat-grid">
+            <div className="stat-box"><div className="stat-value">{responses.length}</div><div className="stat-label">Participants</div></div>
+            <div className="stat-box"><div className="stat-value">{responses.filter(r=>r.groups.length>0).length}</div><div className="stat-label">Completed</div></div>
+            <div className="stat-box"><div className="stat-value">{fmt(avg)}</div><div className="stat-label">Avg. Time</div></div>
+          </div>
+          <div className="section-title">Card Grouping Frequency</div>
+          <div style={{display:'flex',flexDirection:'column',gap:10}}>
+            {project.cards.map(card=>{
+              const g=cardG[card.text]||{};
+              const total=Object.values(g).reduce((s,v)=>s+v,0);
+              const top=Object.entries(g).sort((a,b)=>b[1]-a[1])[0];
+              return(
+                <div key={card.id} className="panel" style={{padding:'14px 18px'}}>
+                  <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:8}}>
+                    <div style={{fontSize:14,fontWeight:500}}>{card.text}</div>
+                    <div style={{fontFamily:'var(--mono)',fontSize:11,color:'var(--text-3)'}}>{total} placements</div>
+                  </div>
+                  {top?(
+                    <>
+                      <div className="progress-bar" style={{marginBottom:6}}><div className="progress-fill" style={{width:`${(top[1]/responses.length)*100}%`}}/></div>
+                      <div style={{fontFamily:'var(--mono)',fontSize:11,color:'var(--text-3)'}}>Top group: <span style={{color:'var(--violet-bright)'}}>"{top[0]}"</span> ({top[1]}×)</div>
+                    </>
+                  ):<div style={{fontFamily:'var(--mono)',fontSize:11,color:'var(--text-3)'}}>No placements</div>}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {tab==='responses'&&(
+        <div>
+          {responses.map((r,i)=>(
+            <div key={i} className="resp-row">
+              <div className="resp-hdr">
+                <div style={{display:'flex',alignItems:'center',gap:12}}>
+                  <div className="avatar">{(r.participantId||'A')[0].toUpperCase()}</div>
+                  <div>
+                    <div style={{fontWeight:600,fontSize:14}}>{r.participantId||'Anonymous'}</div>
+                    <div style={{fontFamily:'var(--mono)',fontSize:10.5,color:'var(--text-3)'}}>{new Date(r.startTime).toLocaleString()}</div>
+                  </div>
+                </div>
+                <div style={{display:'flex',gap:16,fontFamily:'var(--mono)',fontSize:11,color:'var(--text-3)'}}>
+                  <span style={{display:'flex',alignItems:'center',gap:5}}><Ic n="clock" s={11}/> {r.timeTaken}s</span>
+                  <span style={{display:'flex',alignItems:'center',gap:5}}><Ic n="folder" s={11}/> {r.groups.length}</span>
+                </div>
+              </div>
+              <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
+                {r.groups.map((g,gi)=>(
+                  <div key={gi} style={{background:'var(--surface-0)',borderRadius:'var(--radius)',padding:'10px 14px',border:'1px solid var(--border)',maxWidth:220}}>
+                    <div style={{fontFamily:'var(--mono)',fontSize:11,color:'var(--violet-bright)',marginBottom:6,textTransform:'uppercase',letterSpacing:'0.08em'}}>{g.name||'Unnamed'}</div>
+                    <div style={{display:'flex',flexWrap:'wrap',gap:5}}>{g.cards.map((c,ci)=><span key={ci} className="chip">{c}</span>)}</div>
+                  </div>
+                ))}
+              </div>
+              {r.unplacedCards?.length>0&&<div style={{marginTop:8,fontFamily:'var(--mono)',fontSize:11,color:'var(--amber)'}}>Unsorted: {r.unplacedCards.join(', ')}</div>}
+            </div>
+          ))}
+        </div>
+      )}
+      {tab==='matrix'&&(
+        <div>
+          {ct.length<2?<div className="empty-state"><div className="empty-title">Not enough cards</div><div className="empty-body">Need 2+ cards for a matrix.</div></div>
+          :responses.length<2?<div className="empty-state"><div className="empty-title">Insufficient data</div><div className="empty-body">Need 2+ responses to generate a meaningful matrix.</div></div>
+          :(
+            <>
+              <p style={{fontFamily:'var(--mono)',fontSize:12,color:'var(--text-3)',marginBottom:24,lineHeight:1.7}}>Co-occurrence: how often each card pair appears in the same group. Brighter = more frequently grouped together.</p>
+              <div className="matrix-wrapper">
+                <table className="matrix-table">
+                  <thead><tr><td/>{ct.map((c,i)=><th key={i}><div className="matrix-hlabel" title={c}>{c.length>14?c.slice(0,14)+'…':c}</div></th>)}</tr></thead>
+                  <tbody>{ct.map((a,i)=>(
+                    <tr key={i}>
+                      <td className="matrix-rlabel" title={a}>{a.length>16?a.slice(0,16)+'…':a}</td>
+                      {ct.map((b,j)=>{
+                        const v=a===b?responses.length:(mx[a]?.[b]||0);
+                        const bg=a===b?'var(--violet)':hc(v,maxC);
+                        return(
+                          <td key={j} style={{padding:2}}>
+                            <div title={`${a}+${b}:${a===b?'—':v}`} style={{width:30,height:30,background:bg,borderRadius:5,display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'var(--mono)',fontSize:10,fontWeight:600,color:a===b?'#fff':(v/Math.max(maxC,1)>0.5?'#fff':'var(--text-3)')}}>
+                              {a===b?'—':(v||'')}
+                            </div>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+              <div style={{marginTop:16,display:'flex',alignItems:'center',gap:10,fontFamily:'var(--mono)',fontSize:11,color:'var(--text-3)'}}>
+                <div style={{width:80,height:10,borderRadius:4,background:'linear-gradient(90deg,rgba(124,58,237,0.15),var(--violet-bright))'}}/>
+                <span>Low → High co-occurrence</span>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+      {tab==='labels'&&(
+        <div>
+          <p style={{fontFamily:'var(--mono)',fontSize:12,color:'var(--text-3)',marginBottom:24}}>Most common category names used by participants.</p>
+          {topL.length===0?<div className="empty-state"><div className="empty-title">No labels yet</div></div>
+          :topL.map(([label,count])=>(
+            <div key={label} className="panel" style={{padding:'14px 18px',marginBottom:10,display:'flex',alignItems:'center',gap:16}}>
+              <div style={{flex:1}}>
+                <div style={{fontWeight:600,fontSize:14.5,marginBottom:8,textTransform:'capitalize'}}>{label}</div>
+                <div className="progress-bar"><div className="heat-bar" style={{width:`${(count/responses.length)*100}%`}}/></div>
+              </div>
+              <div style={{fontFamily:'var(--display)',fontSize:36,letterSpacing:'0.04em',color:'var(--violet-bright)',minWidth:50,textAlign:'right'}}>{count}</div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── PROJECT EDITOR ──
+function ProjectEditor({project:init,onSave,onBack,addToast}){
+  const [project,setProject]=useState(init);
+  const [newCard,setNewCard]=useState('');
+  const [newCat,setNewCat]=useState('');
+  const [tab,setTab]=useState('setup');
+  const [responses,setResponses]=useState(()=>store.get(`sortable_responses_${init.id}`,[]));
+  const upd=(k,v)=>setProject(p=>({...p,[k]:v}));
+  const addCard=()=>{if(!newCard.trim())return;upd('cards',[...project.cards,{id:uid(),text:newCard.trim()}]);setNewCard('');};
+  const rmCard=id=>upd('cards',project.cards.filter(c=>c.id!==id));
+  const addCat=()=>{if(!newCat.trim())return;upd('categories',[...project.categories,newCat.trim()]);setNewCat('');};
+  const rmCat=i=>upd('categories',project.categories.filter((_,j)=>j!==i));
+  const save=()=>{const u={...project,updatedAt:Date.now()};onSave(u);addToast('Project saved','success');};
+  const publish=()=>{
+    if(project.cards.length===0){addToast('Add cards first','error');return;}
+    const u={...project,status:'live',publishedAt:Date.now(),shareToken:project.shareToken||uid()};
+    setProject(u);onSave(u);addToast('Study is live!','success');
+  };
+  const unpublish=()=>{const u={...project,status:'draft'};setProject(u);onSave(u);addToast('Study paused','default');};
+  const copyLink=()=>{
+    const link=`${window.location.origin}${window.location.pathname}?study=${project.shareToken}`;
+    navigator.clipboard?.writeText(link).then(()=>addToast('Link copied!','success')).catch(()=>addToast('Copy manually','error'));
+  };
+  const shareLink=project.shareToken?`${window.location.origin}${window.location.pathname}?study=${project.shareToken}`:null;
+  const needsCats=project.sortType==='closed'||project.sortType==='hybrid';
+
+  return(
+    <div style={{minHeight:'100vh',display:'flex',flexDirection:'column'}}>
+      <nav className="nav"><div className="nav-inner">
+        <div style={{display:'flex',alignItems:'center',gap:14}}>
+          <button className="btn btn-ghost btn-sm" onClick={onBack}><Ic n="back" s={13}/> Projects</button>
+          <div style={{height:20,width:1,background:'var(--border-bright)'}}/>
+          <div style={{fontWeight:700,fontSize:15}}>{project.name}</div>
+          <span className={`tag tag-${project.status}`}>{project.status==='live'&&<span className="live-dot"/>} {project.status}</span>
+        </div>
+        <div style={{display:'flex',gap:8}}>
+          <button className="btn btn-ghost btn-sm" onClick={save}>Save</button>
+          {project.status==='draft'
+            ?<button className="btn btn-violet btn-sm" onClick={publish} disabled={project.cards.length===0}><Ic n="send" s={13}/> Publish</button>
+            :<button className="btn btn-ghost btn-sm" onClick={unpublish}>Pause</button>}
+        </div>
+      </div></nav>
+      <div className="page">
+        <div className="tabs">
+          {['setup','cards','share','results'].map(t=>(
+            <button key={t} className={`tab ${tab===t?'active':''}`} onClick={()=>setTab(t)}>
+              {t.toUpperCase()}
+              {t==='cards'&&<span className="badge" style={{marginLeft:6}}>{project.cards.length}</span>}
+              {t==='results'&&responses.length>0&&<span className="badge badge-amber" style={{marginLeft:6}}>{responses.length}</span>}
+            </button>
+          ))}
+        </div>
+
+        {tab==='setup'&&(
+          <div style={{maxWidth:580}} className="fade-in">
+            <div className="form-group"><label>Project Name</label><input className="input" value={project.name} onChange={e=>upd('name',e.target.value)}/></div>
+            <div className="form-group"><label>Description</label><textarea className="textarea" value={project.description} onChange={e=>upd('description',e.target.value)} placeholder="What is this study about?"/></div>
+            <div className="form-group"><label>Participant Instructions</label><textarea className="textarea" value={project.instructions} onChange={e=>upd('instructions',e.target.value)} placeholder="e.g. Sort these cards into groups that feel natural. Name each group when done." style={{minHeight:100}}/></div>
+            <div className="form-group">
+              <label>Sort Type</label>
+              <div className="segment">
+                {['open','closed','hybrid'].map(t=>(
+                  <button key={t} className={`seg-btn ${project.sortType===t?'active':''}`} onClick={()=>upd('sortType',t)}>{t.charAt(0).toUpperCase()+t.slice(1)}</button>
+                ))}
+              </div>
+              <div style={{marginTop:10,padding:'12px 16px',background:'var(--surface-0)',borderRadius:'var(--radius)',fontFamily:'var(--mono)',fontSize:12,color:'var(--text-3)',lineHeight:1.7}}>
+                {project.sortType==='open'&&'// Open — participants create + label their own groups.'}
+                {project.sortType==='closed'&&'// Closed — participants sort into your predefined categories only.'}
+                {project.sortType==='hybrid'&&'// Hybrid — your categories + participants can add their own.'}
+              </div>
+            </div>
+            <button className="btn btn-violet" onClick={save}>Save Changes</button>
+          </div>
+        )}
+
+        {tab==='cards'&&(
+          <div style={{maxWidth:600}} className="fade-in">
+            <div style={{marginBottom:32}}>
+              <div className="section-title">Cards ({project.cards.length})</div>
+              {project.cards.length===0&&<div className="warn-banner">⚠ Add cards to continue. Publishing disabled until at least one card is added.</div>}
+              <div style={{display:'flex',flexDirection:'column',gap:8,marginBottom:14}}>
+                {project.cards.map((card,i)=>(
+                  <div key={card.id} className="item-row">
+                    <div className="item-num">{String(i+1).padStart(2,'0')}</div>
+                    <div style={{flex:1,fontSize:14}}>{card.text}</div>
+                    <button className="item-del" onClick={()=>rmCard(card.id)}><Ic n="trash" s={13}/></button>
+                  </div>
+                ))}
+              </div>
+              <div className="add-row">
+                <input className="input" placeholder="Type a card and press Enter…" value={newCard} onChange={e=>setNewCard(e.target.value)} onKeyDown={e=>e.key==='Enter'&&addCard()} style={{flex:1}}/>
+                <button className="btn btn-ghost-v" onClick={addCard} disabled={!newCard.trim()}><Ic n="plus" s={14}/> Add</button>
+              </div>
+            </div>
+            {needsCats&&(
+              <div>
+                <div className="section-title">Categories ({project.categories.length})</div>
+                {project.categories.length===0&&<div className="info-banner">Add at least one category for {project.sortType} sort.</div>}
+                <div style={{display:'flex',flexDirection:'column',gap:8,marginBottom:14}}>
+                  {project.categories.map((cat,i)=>(
+                    <div key={i} className="item-row">
+                      <Ic n="folder" s={14}/>
+                      <div style={{flex:1,fontSize:14}}>{cat}</div>
+                      <button className="item-del" onClick={()=>rmCat(i)}><Ic n="trash" s={13}/></button>
+                    </div>
+                  ))}
+                </div>
+                <div className="add-row">
+                  <input className="input" placeholder="Add a category…" value={newCat} onChange={e=>setNewCat(e.target.value)} onKeyDown={e=>e.key==='Enter'&&addCat()} style={{flex:1}}/>
+                  <button className="btn btn-ghost-v" onClick={addCat} disabled={!newCat.trim()}><Ic n="plus" s={14}/> Add</button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab==='share'&&(
+          <div style={{maxWidth:560}} className="fade-in">
+            {project.status!=='live'?(
+              <>
+                <div className="empty-state" style={{padding:'48px 0'}}>
+                  <div style={{fontFamily:'var(--display)',fontSize:64,color:'rgba(124,58,237,0.2)',letterSpacing:'0.06em'}}>PAUSED</div>
+                  <div className="empty-title">Study not published</div>
+                  <div className="empty-body">Publish to generate a shareable participant link.</div>
+                </div>
+                <div style={{textAlign:'center'}}>
+                  <button className="btn btn-violet btn-lg" onClick={publish} disabled={project.cards.length===0}><Ic n="send" s={14}/> Publish Study</button>
+                  {project.cards.length===0&&<p style={{marginTop:12,fontFamily:'var(--mono)',fontSize:12,color:'var(--text-3)'}}>Add cards first.</p>}
+                </div>
+              </>
+            ):(
+              <>
+                <div className="ok-banner"><span className="live-dot"/><strong>Study is live.</strong> Share the link below.</div>
+                <div className="form-group">
+                  <label>Participant Link</label>
+                  <div className="link-box">
+                    <Ic n="link" s={14}/>
+                    <div className="link-text">{shareLink}</div>
+                    <button className="btn btn-ghost-v btn-sm" onClick={copyLink}><Ic n="copy" s={12}/> Copy</button>
+                  </div>
+                </div>
+                <div className="panel" style={{padding:22,marginTop:20}}>
+                  <div className="section-title">Study Summary</div>
+                  <div style={{display:'flex',flexDirection:'column',gap:12,fontFamily:'var(--mono)',fontSize:12}}>
+                    {[['Sort Type',<span className={`tag tag-${project.sortType}`}>{project.sortType}</span>],
+                      ['Cards',project.cards.length],
+                      needsCats&&['Categories',project.categories.length],
+                      ['Responses',responses.length],
+                      ['Published',new Date(project.publishedAt).toLocaleDateString()],
+                    ].filter(Boolean).map(([k,v],i)=>(
+                      <div key={i} style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                        <span style={{color:'var(--text-3)'}}>{k}</span><strong>{v}</strong>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {tab==='results'&&<div className="fade-in"><ResultsPanel project={project} responses={responses}/></div>}
+      </div>
+    </div>
+  );
+}
+
+// ── DASHBOARD ──
+function Dashboard({user,onLogout,addToast}){
+  const [projects,setProjects]=useState(()=>store.get(`sortable_projects_${user.id}`,[]));
+  const [view,setView]=useState('list');
+  const [current,setCurrent]=useState(null);
+  const [np,setNp]=useState({name:'',description:'',instructions:'',sortType:'open'});
+
+  const saveAll=p=>{setProjects(p);store.set(`sortable_projects_${user.id}`,p);};
+  const create=()=>{
+    if(!np.name.trim()) return;
+    const p={id:uid(),...np,cards:[],categories:[],status:'draft',createdAt:Date.now(),updatedAt:Date.now(),shareToken:null};
+    saveAll([p,...projects]);setCurrent(p);setView('edit');
+    setNp({name:'',description:'',instructions:'',sortType:'open'});
+  };
+  const saveP=p=>{saveAll(projects.map(x=>x.id===p.id?p:x));setCurrent(p);};
+
+  if(view==='edit'&&current) return <ProjectEditor project={current} onSave={saveP} onBack={()=>setView('list')} addToast={addToast}/>;
+
+  return(
+    <div style={{minHeight:'100vh',display:'flex',flexDirection:'column'}}>
+      <nav className="nav"><div className="nav-inner">
+        <div className="nav-logo"><div className="nav-logo-mark">🗂</div>SORTABLE</div>
+        <div style={{display:'flex',alignItems:'center',gap:14}}>
+          <div style={{fontFamily:'var(--mono)',fontSize:12,color:'var(--text-3)'}}>{user.email}</div>
+          <button className="btn btn-ghost btn-sm" onClick={onLogout}><Ic n="logout" s={13}/> Sign out</button>
+        </div>
+      </div></nav>
+
+      {view==='new'?(
+        <div className="page-md fade-in">
+          <div style={{marginBottom:28}}><button className="btn btn-ghost btn-sm" onClick={()=>setView('list')}><Ic n="back" s={13}/> Back</button></div>
+          <div style={{fontFamily:'var(--display)',fontSize:40,letterSpacing:'0.06em',marginBottom:6}} className="grad-text">NEW PROJECT</div>
+          <p style={{color:'var(--text-3)',fontSize:12,fontFamily:'var(--mono)',marginBottom:32}}>// Define your study. Cards are added next.</p>
+          <div className="panel" style={{padding:32}}>
+            <div className="form-group"><label>Project Name *</label><input className="input" placeholder="e.g. E-Commerce Navigation Study" value={np.name} onChange={e=>setNp(p=>({...p,name:e.target.value}))}/></div>
+            <div className="form-group"><label>Description</label><textarea className="textarea" placeholder="What is this study about?" value={np.description} onChange={e=>setNp(p=>({...p,description:e.target.value}))}/></div>
+            <div className="form-group"><label>Participant Instructions</label><textarea className="textarea" placeholder="e.g. Sort these items into groups that feel natural. Name each group when done." value={np.instructions} onChange={e=>setNp(p=>({...p,instructions:e.target.value}))}/></div>
+            <div className="form-group">
+              <label>Sort Type</label>
+              <div className="segment">
+                {['open','closed','hybrid'].map(t=>(
+                  <button key={t} className={`seg-btn ${np.sortType===t?'active':''}`} onClick={()=>setNp(p=>({...p,sortType:t}))}>{t.charAt(0).toUpperCase()+t.slice(1)}</button>
+                ))}
+              </div>
+              <div style={{marginTop:10,padding:'12px 16px',background:'var(--surface-0)',borderRadius:'var(--radius)',fontFamily:'var(--mono)',fontSize:12,color:'var(--text-3)',lineHeight:1.7}}>
+                {np.sortType==='open'&&'// Open — participants create + label their own groups. Good for exploring mental models.'}
+                {np.sortType==='closed'&&'// Closed — participants sort into your predefined categories. Good for validating structure.'}
+                {np.sortType==='hybrid'&&'// Hybrid — your categories + participants can add their own. Balance of structure + discovery.'}
+              </div>
+            </div>
+            <button className="btn btn-violet btn-lg" style={{width:'100%',justifyContent:'center'}} disabled={!np.name.trim()} onClick={create}>
+              Create &amp; Add Cards <Ic n="zap" s={14}/>
+            </button>
+          </div>
+        </div>
+      ):(
+        <div className="page fade-in">
+          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:32}}>
+            <div>
+              <div style={{fontFamily:'var(--display)',fontSize:40,letterSpacing:'0.06em'}} className="grad-text">PROJECTS</div>
+              <div style={{fontFamily:'var(--mono)',fontSize:12,color:'var(--text-3)',marginTop:4}}>{projects.length} project{projects.length!==1?'s':''} in workspace</div>
+            </div>
+            <button className="btn btn-violet" onClick={()=>setView('new')}><Ic n="plus" s={14}/> New Project</button>
+          </div>
+          {projects.length===0?(
+            <div style={{border:'1px dashed rgba(124,58,237,0.25)',borderRadius:'var(--radius-xl)',padding:'80px 40px'}}>
+              <div className="empty-state" style={{padding:0}}>
+                <div style={{fontFamily:'var(--display)',fontSize:80,color:'rgba(124,58,237,0.1)',letterSpacing:'0.06em'}}>EMPTY</div>
+                <div className="empty-title">No projects yet</div>
+                <div className="empty-body">Create your first card sorting study. Add cards, publish, and collect real participant data.</div>
+                <button className="btn btn-violet" style={{marginTop:8}} onClick={()=>setView('new')}><Ic n="plus" s={14}/> Create First Project</button>
+              </div>
+            </div>
+          ):(
+            <div className="project-grid">
+              {projects.map(p=>{
+                const r=store.get(`sortable_responses_${p.id}`,[]);
+                return(
+                  <div key={p.id} className="project-card" onClick={()=>{setCurrent(p);setView('edit');}}>
+                    <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',marginBottom:10}}>
+                      <div className="project-card-title">{p.name}</div>
+                      <span className={`tag tag-${p.status}`}>{p.status==='live'&&<span className="live-dot"/>} {p.status}</span>
+                    </div>
+                    {p.description&&<p style={{fontSize:13.5,color:'var(--text-3)',marginBottom:12,lineHeight:1.6}}>{p.description}</p>}
+                    <div className="project-card-footer">
+                      <div style={{display:'flex',alignItems:'center',gap:10}}>
+                        <span className={`tag tag-${p.sortType}`}>{p.sortType}</span>
+                        <span style={{fontFamily:'var(--mono)',fontSize:11,color:'var(--text-3)',display:'flex',alignItems:'center',gap:4}}><Ic n="card" s={11}/> {p.cards.length}</span>
+                      </div>
+                      <span style={{fontFamily:'var(--mono)',fontSize:11,color:'var(--text-3)',display:'flex',alignItems:'center',gap:4}}><Ic n="user" s={11}/> {r.length}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── APP ──
+function App(){
+  const {toasts,addToast}=useToast();
+  const [session,setSession]=useState(()=>store.get('sortable_session',null));
+  const [studyToken,setStudyToken]=useState(null);
+  const [studyProject,setStudyProject]=useState(null);
+
+  useEffect(()=>{
+    const params=new URLSearchParams(window.location.search);
+    const token=params.get('study');
+    if(token){
+      setStudyToken(token);
+      const allUsers=store.get('sortable_users',{});
+      let found=null;
+      for(const email of Object.keys(allUsers)){
+        const uid_=allUsers[email].id;
+        const ps=store.get(`sortable_projects_${uid_}`,[]);
+        const p=ps.find(x=>x.shareToken===token&&x.status==='live');
+        if(p){found=p;break;}
+      }
+      setStudyProject(found);
+    }
+  },[]);
+
+  const handleSubmit=r=>{
+    if(!studyProject)return;
+    const key=`sortable_responses_${studyProject.id}`;
+    store.set(key,[...store.get(key,[]),r]);
+  };
+
+  if(studyToken){
+    if(!studyProject) return(
+      <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:16,padding:24,position:'relative'}}>
+        <div className="hero-glow"/>
+        <div style={{fontFamily:'var(--display)',fontSize:80,color:'rgba(124,58,237,0.15)',letterSpacing:'0.06em'}}>404</div>
+        <h2 style={{fontSize:20,fontWeight:700,color:'var(--text-2)'}}>Study not found</h2>
+        <p style={{color:'var(--text-3)',textAlign:'center',maxWidth:340,fontSize:13.5,fontFamily:'var(--mono)'}}>This link may be invalid, the study may be paused, or already completed.</p>
+      </div>
+    );
+    return <ParticipantView project={studyProject} onSubmit={handleSubmit}/>;
+  }
+
+  if(!session) return <><Auth onLogin={setSession}/><Toast toasts={toasts}/></>;
+
+  return(
+    <>
+      <Dashboard user={session} onLogout={()=>{store.set('sortable_session',null);setSession(null);}} addToast={addToast}/>
+      <Toast toasts={toasts}/>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
